@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Whisper Encryption — Whisper-1 demo visualiser</title>
+<meta name="description" content="In-browser visualiser for Whisper-1, a research-toy SIV-style authenticated-encryption construction.">
+<link rel="stylesheet" href="whisper.css">
+</head>
+<body>
+<header>
+  <h1>Whisper Encryption</h1>
+  <p class="subtitle">Whisper-1 demo visualiser — SIV-style nonce-misuse-resistant
+  ChaCha20-Poly1305 with a domain-separated HMAC-SHA256 key schedule and an
+  echo-masked tag. Everything runs locally in your browser; nothing is sent anywhere.</p>
+  <p id="banner" class="banner" role="note">
+    ⚠️ <strong>Research toy — do not use in production; novel crypto is guilty
+    until proven innocent.</strong>
+  </p>
+</header>
+
+<div id="loading" class="loading" role="status">
+  <p>Loading the visualiser and running primitive self-checks…</p>
+</div>
+<noscript>
+  <p class="error-box">⚠ This demo needs JavaScript (ChaCha20, Poly1305 and
+  WebCrypto HMAC-SHA256 run in your browser). Enable JavaScript to use it.</p>
+</noscript>
+
+<main id="app" hidden>
+  <p id="status" class="status" aria-live="polite"></p>
+
+  <section aria-labelledby="inputs-heading">
+    <h2 id="inputs-heading">1 · Inputs</h2>
+    <div class="field">
+      <label for="key-input">Key — 32 bytes, hex (64 characters)</label>
+      <div class="field-row">
+        <input id="key-input" type="text" spellcheck="false" autocomplete="off"
+               aria-describedby="key-help">
+        <button id="generate-key-btn" type="button">Generate key</button>
+      </div>
+      <p id="key-help" class="help">Randomly generated on load. Paste your own to reproduce a vector.</p>
+    </div>
+    <div class="field">
+      <label for="nonce-input">Nonce — 16 bytes, hex (32 characters)</label>
+      <div class="field-row">
+        <input id="nonce-input" type="text" spellcheck="false" autocomplete="off"
+               aria-describedby="nonce-help">
+        <button id="generate-nonce-btn" type="button">Generate nonce</button>
+      </div>
+      <p id="nonce-help" class="help">Transmitted/stored by the caller, like other AEADs — it is not part of the blob.</p>
+    </div>
+    <div class="field">
+      <label for="plaintext-input">Plaintext</label>
+      <textarea id="plaintext-input" rows="3">Meet at the old lighthouse at dawn.</textarea>
+    </div>
+    <div class="field">
+      <label for="ad-input">Associated data (authenticated, not encrypted)</label>
+      <input id="ad-input" type="text" value="whisper-demo" autocomplete="off">
+    </div>
+    <p id="input-error" class="error-box" role="alert" hidden></p>
+    <button id="encrypt-btn" type="button" class="primary">Encrypt</button>
+  </section>
+
+  <section aria-labelledby="steps-heading">
+    <h2 id="steps-heading">2 · Encryption, step by step</h2>
+    <dl id="steps-output" class="steps"></dl>
+    <div class="field">
+      <label for="blob-output">Blob hex (SIV ‖ ciphertext ‖ tag)</label>
+      <div class="field-row">
+        <input id="blob-output" type="text" readonly spellcheck="false">
+        <button id="copy-blob-btn" type="button">Copy blob</button>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="decrypt-heading">
+    <h2 id="decrypt-heading">3 · Decrypt &amp; tamper</h2>
+    <p class="help">Uses the key, nonce and associated data from panel 1.
+    Both the tag check and the SIV recomputation must pass before any
+    plaintext is released.</p>
+    <div class="field">
+      <label for="decrypt-blob-input">Blob hex to decrypt</label>
+      <textarea id="decrypt-blob-input" rows="3" spellcheck="false"></textarea>
+    </div>
+    <p id="decrypt-error" class="error-box" role="alert" hidden></p>
+    <p id="decrypt-output" class="decrypt-output" aria-live="polite"></p>
+    <div class="button-row">
+      <button id="decrypt-btn" type="button" class="primary">Decrypt</button>
+      <button id="tamper-btn" type="button">Tamper: flip a ciphertext bit, then decrypt</button>
+    </div>
+  </section>
+
+  <section aria-labelledby="reuse-heading">
+    <h2 id="reuse-heading">4 · Nonce-reuse demo</h2>
+    <div class="field">
+      <label class="toggle-label" for="reuse-toggle">
+        <input id="reuse-toggle" type="checkbox">
+        Show what happens when the same nonce is reused with a different plaintext
+      </label>
+    </div>
+    <div id="reuse-panel" hidden>
+      <div class="field">
+        <label for="reuse-pt-a">Plaintext A</label>
+        <input id="reuse-pt-a" type="text" value="attack at dawn">
+      </div>
+      <div class="field">
+        <label for="reuse-pt-b">Plaintext B</label>
+        <input id="reuse-pt-b" type="text" value="retreat at dusk">
+      </div>
+      <button id="reuse-run-btn" type="button" class="primary">Run nonce-reuse demo</button>
+      <div id="reuse-output" class="reuse-output" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="selftest-heading">
+    <h2 id="selftest-heading">Primitive self-checks</h2>
+    <p id="selftest-summary" class="help">Running…</p>
+    <ul id="selftest-output" class="selftest"></ul>
+  </section>
+
+  <footer>
+    <p class="help">ChaCha20 and Poly1305 are implemented in plain JavaScript
+    (Poly1305 with BigInt); HMAC-SHA256 uses WebCrypto. No external resources,
+    no network calls. Identical (key, nonce, AD, plaintext) encrypts
+    deterministically — equality leakage, documented honestly.</p>
+  </footer>
+</main>
+
+<script src="whisper.js"></script>
+</body>
+</html>
